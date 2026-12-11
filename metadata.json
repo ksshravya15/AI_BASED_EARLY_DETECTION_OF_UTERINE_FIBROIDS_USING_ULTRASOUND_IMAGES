@@ -1,0 +1,6 @@
+{
+  "name": "FibroLens AI",
+  "description": "Hybrid Deep Learning Based Uterine Fibroid Classification System using U-Net and Swin-inspired Window Attention.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

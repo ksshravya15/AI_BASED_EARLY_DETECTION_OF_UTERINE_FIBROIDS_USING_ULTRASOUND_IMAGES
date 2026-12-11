@@ -1,0 +1,21 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+!backend/.env.example
+.playwright-cli/
+.aistudio/
+backend/.venv/
+backend/__pycache__/
+backend/*/__pycache__/
+*.pyc
+backend/*.db
+backend/*.db-shm
+backend/*.db-wal
+
+# Keep trained Keras models in the project and Git repository
+!backend/deployment_models/*.keras

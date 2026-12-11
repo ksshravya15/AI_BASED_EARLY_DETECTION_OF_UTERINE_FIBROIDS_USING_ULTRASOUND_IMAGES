@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Fraunces", Georgia, ui-serif, serif;
+  --font-display: "Fraunces", Georgia, ui-serif, serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-ivory-50: #FAF7F5;
+  --color-ivory-100: #F4EEEA;
+  --color-ivory-200: #EAE0DA;
+  --color-ivory-300: #DDD0C8;
+
+  --color-blush-50: #FDF5F7;
+  --color-blush-100: #FCE8EE;
+  --color-blush-200: #F8D4DF;
+  --color-blush-300: #F1B6C8;
+
+  --color-dusty-100: #F5E4E7;
+  --color-dusty-300: #DFA9B2;
+  --color-dusty-400: #CE8693;
+  --color-dusty-500: #B86A79;
+  --color-dusty-600: #9E5362;
+
+  --color-burgundy-600: #832544;
+  --color-burgundy-700: #6D1D38;
+  --color-burgundy-800: #58152C;
+  --color-burgundy-900: #440F22;
+
+  --color-sage-50: #F2F6F3;
+  --color-sage-100: #E3ECE6;
+  --color-sage-200: #C5D9CC;
+  --color-sage-500: #61826F;
+  --color-sage-600: #4E6D5B;
+  --color-sage-700: #3D5748;
+
+  --color-lavender-50: #F5F3FA;
+  --color-lavender-100: #EAE5F5;
+  --color-lavender-200: #D6CCE9;
+  --color-lavender-500: #7D6D9E;
+  --color-lavender-600: #655586;
+
+  --color-charcoal-400: #8B8791;
+  --color-charcoal-500: #6D6973;
+  --color-charcoal-600: #534F59;
+  --color-charcoal-700: #3E3B43;
+  --color-charcoal-800: #2E2C32;
+  --color-charcoal-900: #222026;
+
+  --shadow-soft: 0 2px 12px -2px rgba(34, 32, 38, 0.05), 0 1px 3px 0 rgba(34, 32, 38, 0.04);
+  --shadow-lifted: 0 10px 28px -6px rgba(88, 21, 44, 0.08), 0 2px 8px -2px rgba(34, 32, 38, 0.04);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #FAF7F5;
+    color: #222026;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  .care-card {
+    @apply bg-white border border-ivory-200 rounded-2xl shadow-soft transition-all duration-200;
+  }
+
+  .care-card-interactive {
+    @apply bg-white border border-ivory-200 rounded-2xl shadow-soft transition-all duration-200 hover:border-dusty-300 hover:shadow-lifted;
+  }
+
+  .btn-burgundy {
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-burgundy-700 hover:bg-burgundy-800 shadow-sm active:scale-[0.99] transition-all duration-200 disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap shrink-0;
+  }
+
+  .btn-ivory {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-charcoal-800 bg-white border border-ivory-300 hover:bg-blush-50 hover:border-dusty-300 active:scale-[0.99] transition-all duration-200 disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap shrink-0;
+  }
+
+  .btn-blush {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-burgundy-800 bg-blush-100 border border-blush-200 hover:bg-blush-200/70 transition-all duration-200 disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap shrink-0;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FAF7F5;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D8C7C1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B86A79;
+}
