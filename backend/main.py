@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, File, HTTPException, UploadFile, status
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
@@ -19,6 +19,7 @@ from models import (
     list_analyses,
 )
 from performance import get_performance_payload, resolve_evaluation_graph_path
+from robustness_testing import run_robustness_suite
 from schemas import (
     AnalysisRecord,
     AnalyzeResponse,
@@ -27,6 +28,7 @@ from schemas import (
     HistoryListResponse,
     InferenceResultResponse,
     PerformanceResponse,
+    RobustnessResponse,
 )
 
 RESEARCH_DISCLAIMER = (
@@ -72,7 +74,10 @@ def dashboard_stats() -> DashboardStatsResponse:
 
 
 @app.post("/api/analyze", response_model=AnalyzeResponse)
-async def analyze_ultrasound(file: UploadFile = File(...)) -> AnalyzeResponse:
+async def analyze_ultrasound(
+    file: UploadFile = File(...),
+    mm_per_pixel: float | None = Form(default=None),
+) -> AnalyzeResponse:
     if not model_service.models_ready:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -83,11 +88,19 @@ async def analyze_ultrasound(file: UploadFile = File(...)) -> AnalyzeResponse:
             ),
         )
 
+    if mm_per_pixel is not None and mm_per_pixel <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="mm_per_pixel calibration factor must be greater than 0.",
+        )
+
     file_bytes = await file.read()
     filename = file.filename or "ultrasound.png"
 
     try:
-        result = model_service.analyze_image(file_bytes, filename)
+        result = model_service.analyze_image(
+            file_bytes, filename, mm_per_pixel=mm_per_pixel
+        )
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -118,6 +131,7 @@ async def analyze_ultrasound(file: UploadFile = File(...)) -> AnalyzeResponse:
             gradcam_layer_name=result["gradcam_layer_name"],
             gradcam_available=result["gradcam_available"],
             gradcam_error=result["gradcam_error"],
+            instance_segmentation=result["instance_segmentation"],
             explanation=result["explanation"],
             suitability_model_version=result["suitability_model_version"],
             hybrid_model_version=result["hybrid_model_version"],
@@ -134,6 +148,7 @@ async def analyze_ultrasound(file: UploadFile = File(...)) -> AnalyzeResponse:
         gradcam_layer_name=result["gradcam_layer_name"],
         gradcam_available=result["gradcam_available"],
         gradcam_error=result["gradcam_error"],
+        instance_segmentation=result["instance_segmentation"],
         explanation=result["explanation"],
         disclaimer=RESEARCH_DISCLAIMER,
         analysis=AnalysisRecord(**record),
@@ -141,7 +156,10 @@ async def analyze_ultrasound(file: UploadFile = File(...)) -> AnalyzeResponse:
 
 
 @app.post("/api/infer", response_model=InferenceResultResponse)
-async def infer_ultrasound(file: UploadFile = File(...)) -> InferenceResultResponse:
+async def infer_ultrasound(
+    file: UploadFile = File(...),
+    mm_per_pixel: float | None = Form(default=None),
+) -> InferenceResultResponse:
     """Stateless inference + Grad-CAM endpoint invoked by the Node.js Express API gateway."""
     if not model_service.models_ready:
         raise HTTPException(
@@ -153,11 +171,19 @@ async def infer_ultrasound(file: UploadFile = File(...)) -> InferenceResultRespo
             ),
         )
 
+    if mm_per_pixel is not None and mm_per_pixel <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="mm_per_pixel calibration factor must be greater than 0.",
+        )
+
     file_bytes = await file.read()
     filename = file.filename or "ultrasound.png"
 
     try:
-        result = model_service.analyze_image(file_bytes, filename)
+        result = model_service.analyze_image(
+            file_bytes, filename, mm_per_pixel=mm_per_pixel
+        )
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -185,6 +211,7 @@ async def infer_ultrasound(file: UploadFile = File(...)) -> InferenceResultRespo
         gradcam_layer_name=result["gradcam_layer_name"],
         gradcam_available=result["gradcam_available"],
         gradcam_error=result["gradcam_error"],
+        instance_segmentation=result["instance_segmentation"],
         explanation=result["explanation"],
         disclaimer=RESEARCH_DISCLAIMER,
         image_thumbnail=result["image_thumbnail"],
@@ -241,3 +268,48 @@ def model_performance_image(filename: str) -> FileResponse:
             detail="Evaluation graph file not found.",
         )
     return FileResponse(resolved, media_type="image/png")
+
+
+@app.post("/api/analyze/robustness", response_model=RobustnessResponse)
+async def analyze_robustness(file: UploadFile = File(...)) -> RobustnessResponse:
+    if not model_service.models_ready:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Trained Keras models are not loaded on the backend. "
+                "Place Ultrasound_Suitability_Checker.keras and Hybrid_UNet_Swin_Final.keras "
+                "in backend/deployment_models/ and restart FastAPI."
+            ),
+        )
+
+    file_bytes = await file.read()
+    filename = file.filename or "ultrasound.png"
+
+    try:
+        result = run_robustness_suite(model_service, file_bytes, filename)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Robustness testing failed safely: {exc}",
+        ) from exc
+
+    return RobustnessResponse(
+        suitable=result["suitable"],
+        message=result["message"],
+        suitability_score=result["suitability_score"],
+        baseline=result["baseline"],
+        perturbations=result["perturbations"],
+        summary=result["summary"],
+        note=result["note"],
+        disclaimer=RESEARCH_DISCLAIMER,
+    )

@@ -4,8 +4,67 @@ export type AppPage =
   | 'history'
   | 'performance'
   | 'explainable-ai'
+  | 'robustness'
   | 'about'
   | 'results';
+
+export interface BoundingBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface Centroid {
+  x: number;
+  y: number;
+}
+
+export interface RegionMorphology {
+  perimeter_px: number;
+  major_axis_px: number;
+  minor_axis_px: number;
+  aspect_ratio: number;
+  eccentricity: number;
+  circularity: number;
+  solidity: number;
+  mean_intensity: number | null;
+  std_intensity: number | null;
+  mean_activation: number | null;
+  peak_activation: number | null;
+  shape_descriptor: string;
+  calibrated?: boolean;
+  mm_per_pixel?: number | null;
+  area_mm2?: number | null;
+  perimeter_mm?: number | null;
+  major_axis_mm?: number | null;
+  minor_axis_mm?: number | null;
+}
+
+export interface InstanceRegion {
+  region_id: number;
+  area_px: number;
+  area_ratio: number;
+  centroid: Centroid;
+  bounding_box: BoundingBox;
+  binary_mask: string;
+  morphology?: RegionMorphology | null;
+}
+
+export interface InstanceSegmentationResult {
+  available: boolean;
+  total_regions: number;
+  min_area_px: number;
+  activation_threshold: number;
+  mm_per_pixel?: number | null;
+  image_width: number | null;
+  image_height: number | null;
+  combined_overlay: string | null;
+  binary_mask: string | null;
+  regions: InstanceRegion[];
+  note: string | null;
+  error: string | null;
+}
 
 export interface AnalysisRecord {
   id: number;
@@ -20,6 +79,7 @@ export interface AnalysisRecord {
   gradcam_layer_name: string | null;
   gradcam_available: boolean;
   gradcam_error: string | null;
+  instance_segmentation?: InstanceSegmentationResult | null;
   explanation: string;
   suitability_model_version: string | null;
   hybrid_model_version: string | null;
@@ -37,6 +97,7 @@ export interface AnalyzeResponse {
   gradcam_layer_name: string | null;
   gradcam_available: boolean;
   gradcam_error: string | null;
+  instance_segmentation?: InstanceSegmentationResult | null;
   explanation: string;
   disclaimer: string;
   analysis: AnalysisRecord | null;
@@ -110,4 +171,45 @@ export interface PerformanceData {
     limitation_note: string;
   };
   graphs: EvaluationGraphInfo[];
+}
+
+export interface RobustnessBaseline {
+  model_score: number;
+  classification: string;
+  region_count: number;
+  overlay: string | null;
+}
+
+export interface RobustnessPerturbationItem {
+  key: string;
+  label: string;
+  model_score: number;
+  score_delta: number;
+  classification: string;
+  classification_consistent: boolean;
+  region_count: number;
+  region_count_delta: number;
+  mask_dice: number;
+  mask_iou: number;
+  overlay: string | null;
+}
+
+export interface RobustnessSummary {
+  total_perturbations: number;
+  classification_consistency_rate: number;
+  mean_abs_score_delta: number;
+  mean_mask_dice: number;
+  mean_mask_iou: number;
+  stability_grade: string;
+}
+
+export interface RobustnessResponse {
+  suitable: boolean;
+  message: string;
+  suitability_score: number | null;
+  baseline: RobustnessBaseline | null;
+  perturbations: RobustnessPerturbationItem[];
+  summary: RobustnessSummary | null;
+  note: string | null;
+  disclaimer: string;
 }

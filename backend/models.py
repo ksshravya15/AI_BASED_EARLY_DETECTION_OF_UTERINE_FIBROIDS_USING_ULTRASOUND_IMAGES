@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from datetime import datetime, timezone
 from typing import Any
@@ -25,21 +26,25 @@ def create_analysis(
     gradcam_layer_name: str | None,
     gradcam_available: bool,
     gradcam_error: str | None,
+    instance_segmentation: dict[str, Any] | None = None,
     explanation: str,
     suitability_model_version: str | None,
     hybrid_model_version: str | None,
 ) -> dict[str, Any]:
     created_at = utc_now_iso()
+    instance_json = (
+        json.dumps(instance_segmentation) if instance_segmentation is not None else None
+    )
     cursor = conn.execute(
         """
         INSERT INTO analyses (
             filename, image_thumbnail, suitable, suitability_score,
             classification, model_score,
             gradcam_heatmap, gradcam_overlay, gradcam_layer_name,
-            gradcam_available, gradcam_error,
+            gradcam_available, gradcam_error, instance_segmentation_json,
             explanation, suitability_model_version, hybrid_model_version, created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             filename,
@@ -53,6 +58,7 @@ def create_analysis(
             gradcam_layer_name,
             1 if gradcam_available else 0,
             gradcam_error,
+            instance_json,
             explanation,
             suitability_model_version,
             hybrid_model_version,
@@ -68,7 +74,7 @@ def list_analyses(conn: sqlite3.Connection, limit: int = 100) -> list[dict[str, 
         SELECT id, filename, image_thumbnail, suitable, suitability_score,
                classification, model_score,
                gradcam_heatmap, gradcam_overlay, gradcam_layer_name,
-               gradcam_available, gradcam_error,
+               gradcam_available, gradcam_error, instance_segmentation_json,
                explanation, suitability_model_version, hybrid_model_version, created_at
         FROM analyses
         ORDER BY created_at DESC, id DESC
@@ -85,7 +91,7 @@ def get_analysis_by_id(conn: sqlite3.Connection, analysis_id: int) -> dict[str, 
         SELECT id, filename, image_thumbnail, suitable, suitability_score,
                classification, model_score,
                gradcam_heatmap, gradcam_overlay, gradcam_layer_name,
-               gradcam_available, gradcam_error,
+               gradcam_available, gradcam_error, instance_segmentation_json,
                explanation, suitability_model_version, hybrid_model_version, created_at
         FROM analyses
         WHERE id = ?
@@ -131,4 +137,12 @@ def get_dashboard_stats(conn: sqlite3.Connection) -> dict[str, Any]:
 def _normalize_analysis_row(row: dict[str, Any]) -> dict[str, Any]:
     row["suitable"] = bool(row["suitable"])
     row["gradcam_available"] = bool(row["gradcam_available"])
+    raw_instance = row.pop("instance_segmentation_json", None)
+    if raw_instance:
+        try:
+            row["instance_segmentation"] = json.loads(raw_instance)
+        except Exception:
+            row["instance_segmentation"] = None
+    else:
+        row["instance_segmentation"] = None
     return row

@@ -239,6 +239,132 @@ export function ResultsPage({ record, previewUrl, onNavigate }: ResultsPageProps
         )}
       </section>
 
+      {/* Multi-Fibroid Instance Segmentation */}
+      {record.suitable && record.instance_segmentation && (
+        <section className="care-card p-6 space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ivory-200 pb-4">
+            <div>
+              <h3 className="font-serif text-lg font-semibold text-charcoal-900">
+                Multi-Fibroid Instance Segmentation (Connected Regions)
+              </h3>
+              <p className="text-xs text-charcoal-500">
+                OpenCV connected-component analysis (min area {record.instance_segmentation.min_area_px} px, threshold{' '}
+                {record.instance_segmentation.activation_threshold.toFixed(2)})
+              </p>
+            </div>
+            <div className="rounded-xl border border-burgundy-200 bg-blush-50 px-3.5 py-2 text-xs font-semibold text-burgundy-800">
+              Detected Regions: {record.instance_segmentation.total_regions}
+            </div>
+          </div>
+
+          {record.instance_segmentation.total_regions === 0 ? (
+            <div className="rounded-xl border border-ivory-200 bg-ivory-50 p-4 text-sm text-charcoal-600">
+              {record.instance_segmentation.error ||
+                'No connected foreground regions met the minimum area threshold. No synthetic regions were generated.'}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="lg:col-span-5 space-y-3">
+                <figure className="rounded-xl border border-ivory-200 bg-ivory-50 overflow-hidden">
+                  <div className="aspect-square bg-charcoal-900 flex items-center justify-center">
+                    <img
+                      src={record.instance_segmentation.combined_overlay || ''}
+                      alt={`Color-coded instance segmentation overlay for ${record.filename}`}
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                  <figcaption className="px-3 py-2.5 text-center text-xs font-medium text-charcoal-700">
+                    Color-Coded Instance Overlay ({record.instance_segmentation.total_regions}{' '}
+                    {record.instance_segmentation.total_regions === 1 ? 'region' : 'regions'})
+                  </figcaption>
+                </figure>
+              </div>
+
+              <div className="lg:col-span-7 space-y-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {record.instance_segmentation.regions.map((region) => (
+                    <div
+                      key={region.region_id}
+                      className="flex items-start gap-3 rounded-xl border border-ivory-200 bg-ivory-50 p-3.5"
+                    >
+                      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-ivory-300 bg-charcoal-900">
+                        <img
+                          src={region.binary_mask}
+                          alt={`Binary mask for region ${region.region_id}`}
+                          className="h-full w-full object-contain"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-1 text-xs">
+                        <p className="font-semibold text-charcoal-900">
+                          Region #{region.region_id}
+                        </p>
+                        <p className="font-mono text-charcoal-600">
+                          Area: {region.area_px} px² ({(region.area_ratio * 100).toFixed(2)}%)
+                        </p>
+                        <p className="font-mono text-charcoal-600">
+                          Centroid: ({region.centroid.x.toFixed(1)}, {region.centroid.y.toFixed(1)})
+                        </p>
+                        <p className="font-mono text-charcoal-600">
+                          BBox: x={region.bounding_box.x}, y={region.bounding_box.y},{' '}
+                          {region.bounding_box.width}×{region.bounding_box.height}
+                        </p>
+                        {region.morphology && (
+                          <div className="mt-2 border-t border-ivory-200 pt-2 space-y-0.5 text-[11px] text-charcoal-600">
+                            <p className="font-medium text-burgundy-800">
+                              Shape: {region.morphology.shape_descriptor}
+                            </p>
+                            <p className="font-mono">
+                              Axes: {region.morphology.major_axis_px.toFixed(1)} ×{' '}
+                              {region.morphology.minor_axis_px.toFixed(1)} px (AR{' '}
+                              {region.morphology.aspect_ratio.toFixed(2)})
+                            </p>
+                            <p className="font-mono">
+                              Circ: {region.morphology.circularity.toFixed(2)} · Sol:{' '}
+                              {region.morphology.solidity.toFixed(2)} · Ecc:{' '}
+                              {region.morphology.eccentricity.toFixed(2)}
+                            </p>
+                            {region.morphology.mean_intensity !== null && (
+                              <p className="font-mono">
+                                Echogenicity: {region.morphology.mean_intensity.toFixed(1)} ±{' '}
+                                {(region.morphology.std_intensity ?? 0).toFixed(1)}
+                              </p>
+                            )}
+                            {region.morphology.peak_activation !== null && (
+                              <p className="font-mono">
+                                Activation: mean {(region.morphology.mean_activation ?? 0).toFixed(2)} · peak{' '}
+                                {region.morphology.peak_activation.toFixed(2)}
+                              </p>
+                            )}
+                            {region.morphology.calibrated && region.morphology.area_mm2 != null ? (
+                              <p className="font-mono text-sage-800">
+                                Physical ({region.morphology.mm_per_pixel} mm/px):{' '}
+                                {region.morphology.area_mm2.toFixed(2)} mm² ·{' '}
+                                {(region.morphology.major_axis_mm ?? 0).toFixed(2)}×
+                                {(region.morphology.minor_axis_mm ?? 0).toFixed(2)} mm
+                              </p>
+                            ) : (
+                              <p className="font-mono text-charcoal-500">
+                                Calibration: Uncalibrated (px only)
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {record.instance_segmentation.note && (
+            <p className="rounded-xl border border-ivory-200 bg-ivory-50 px-4 py-3 text-xs leading-relaxed text-charcoal-600">
+              {record.instance_segmentation.note}
+            </p>
+          )}
+        </section>
+      )}
+
       {/* Explainable AI Interpretation Notes */}
       <section className="care-card p-6 space-y-4">
         <h3 className="font-serif text-lg font-semibold text-charcoal-900">

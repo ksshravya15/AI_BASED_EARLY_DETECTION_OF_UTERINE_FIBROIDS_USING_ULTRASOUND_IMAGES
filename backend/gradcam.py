@@ -26,6 +26,8 @@ class GradCamResult:
     heatmap_data_url: str | None = None
     overlay_data_url: str | None = None
     error: str | None = None
+    heatmap_array: np.ndarray | None = None
+    display_rgb: np.ndarray | None = None
 
 
 def _get_layer_output_shape(layer: Any) -> tuple[int | None, ...] | None:
@@ -335,6 +337,8 @@ def generate_gradcam(
             layer_name=layer_name,
             heatmap_data_url=_encode_rgb_png_data_url(heatmap_rgb),
             overlay_data_url=_encode_rgb_png_data_url(overlay_rgb),
+            heatmap_array=resized_cam.astype(np.float32),
+            display_rgb=orig_rgb,
         )
     except Exception as exc:
         return GradCamResult(

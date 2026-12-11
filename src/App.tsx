@@ -6,6 +6,7 @@ import { ModelPerformancePage } from './components/ModelPerformancePage';
 import { NewAnalysisPage } from './components/NewAnalysisPage';
 import { OverviewPage } from './components/OverviewPage';
 import { ResultsPage } from './components/ResultsPage';
+import { RobustnessPage } from './components/RobustnessPage';
 import { SidebarShell } from './components/SidebarShell';
 import { fibrolensApi } from './services/api';
 import type {
@@ -144,6 +145,7 @@ export default function App() {
           onViewResult={handleSelectResult}
         />
       )}
+      {page === 'robustness' && <RobustnessPage health={health} />}
       {page === 'about' && <AboutPage />}
       {page === 'results' && selectedResult && (
         <ResultsPage

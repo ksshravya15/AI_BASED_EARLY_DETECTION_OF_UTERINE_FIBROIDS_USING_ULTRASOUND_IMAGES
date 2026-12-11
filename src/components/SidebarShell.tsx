@@ -10,6 +10,7 @@ import {
   PanelLeftOpen,
   ScanLine,
   ScanSearch,
+  ShieldCheck,
   X,
 } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
@@ -59,6 +60,12 @@ const NAV_ITEMS: Array<{
     label: 'Explainable AI',
     subtitle: 'U-Net GradientTape saliency maps and interactive comparison slider',
     icon: Layers,
+  },
+  {
+    id: 'robustness',
+    label: 'Robustness Testing',
+    subtitle: 'Perturbation stability, mask Dice/IoU, and prediction consistency',
+    icon: ShieldCheck,
   },
   {
     id: 'about',

@@ -39,6 +39,13 @@ def init_db() -> None:
             ON analyses (created_at DESC, id DESC);
             """
         )
+        columns = {
+            row[1] for row in conn.execute("PRAGMA table_info(analyses)").fetchall()
+        }
+        if "instance_segmentation_json" not in columns:
+            conn.execute(
+                "ALTER TABLE analyses ADD COLUMN instance_segmentation_json TEXT;"
+            )
         conn.commit()
 
 

@@ -75,6 +75,12 @@ class Settings:
     GRADCAM_LAYER_NAME: str = os.getenv("GRADCAM_LAYER_NAME", "auto")
     GRADCAM_OVERLAY_ALPHA: float = float(os.getenv("GRADCAM_OVERLAY_ALPHA", "0.42"))
 
+    INSTANCE_ACTIVATION_THRESHOLD: float = float(
+        os.getenv("INSTANCE_ACTIVATION_THRESHOLD", "0.5")
+    )
+    INSTANCE_MIN_AREA_PX: int = int(os.getenv("INSTANCE_MIN_AREA_PX", "80"))
+    INSTANCE_OVERLAY_ALPHA: float = float(os.getenv("INSTANCE_OVERLAY_ALPHA", "0.45"))
+
     MAX_UPLOAD_SIZE_MB: int = int(os.getenv("MAX_UPLOAD_SIZE_MB", "10"))
     MAX_UPLOAD_BYTES: int = MAX_UPLOAD_SIZE_MB * 1024 * 1024
     STORE_HISTORY_THUMBNAIL: bool = _as_bool(

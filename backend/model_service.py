@@ -17,6 +17,10 @@ from PIL import Image, UnidentifiedImageError
 from config import BASE_DIR, settings
 from custom_layers import get_custom_objects
 from gradcam import GradCamResult, generate_gradcam, select_unet_conv_layer
+from instance_segmentation import (
+    INSTANCE_LIMITATION_NOTE,
+    extract_instances_from_activation_map,
+)
 
 logger = logging.getLogger("fibrolens.models")
 
@@ -464,7 +468,12 @@ class FibroLensModelService:
 
         return True, None
 
-    def analyze_image(self, file_bytes: bytes, filename: str) -> dict[str, Any]:
+    def analyze_image(
+        self,
+        file_bytes: bytes,
+        filename: str,
+        mm_per_pixel: float | None = None,
+    ) -> dict[str, Any]:
         """Run strict two-stage pipeline: Suitability -> Hybrid Classifier -> Grad-CAM."""
         if not self.models_ready:
             missing = []
@@ -504,6 +513,7 @@ class FibroLensModelService:
                 "gradcam_layer_name": None,
                 "gradcam_available": False,
                 "gradcam_error": None,
+                "instance_segmentation": None,
                 "explanation": domain_reason
                 or (
                     "The ultrasound suitability screening model determined that the uploaded "
@@ -537,6 +547,48 @@ class FibroLensModelService:
             alpha=settings.GRADCAM_OVERLAY_ALPHA,
         )
 
+        # Stage 4: Multi-Fibroid Instance Segmentation (non-invasive post-processing of Grad-CAM map)
+        if not is_fibroid:
+            instance_seg = {
+                "available": True,
+                "total_regions": 0,
+                "min_area_px": settings.INSTANCE_MIN_AREA_PX,
+                "activation_threshold": settings.INSTANCE_ACTIVATION_THRESHOLD,
+                "image_width": None,
+                "image_height": None,
+                "combined_overlay": None,
+                "binary_mask": None,
+                "regions": [],
+                "note": (
+                    "Classification output was Non-Fibroid; no fibroid ROI regions were extracted. "
+                    + INSTANCE_LIMITATION_NOTE
+                ),
+                "error": None,
+            }
+        elif gradcam_res.available and gradcam_res.heatmap_array is not None:
+            instance_seg = extract_instances_from_activation_map(
+                heatmap_array=gradcam_res.heatmap_array,
+                base_rgb=gradcam_res.display_rgb,
+                activation_threshold=settings.INSTANCE_ACTIVATION_THRESHOLD,
+                min_area_px=settings.INSTANCE_MIN_AREA_PX,
+                overlay_alpha=settings.INSTANCE_OVERLAY_ALPHA,
+                mm_per_pixel=mm_per_pixel,
+            )
+        else:
+            instance_seg = {
+                "available": False,
+                "total_regions": 0,
+                "min_area_px": settings.INSTANCE_MIN_AREA_PX,
+                "activation_threshold": settings.INSTANCE_ACTIVATION_THRESHOLD,
+                "image_width": None,
+                "image_height": None,
+                "combined_overlay": None,
+                "binary_mask": None,
+                "regions": [],
+                "note": INSTANCE_LIMITATION_NOTE,
+                "error": gradcam_res.error or "Spatial activation map unavailable for instance extraction.",
+            }
+
         explanation = (
             f"The uploaded image passed ultrasound suitability verification and was evaluated by "
             f"{self.hybrid_meta.path.name}. The raw sigmoid output score ({model_score:.4f}) "
@@ -557,6 +609,7 @@ class FibroLensModelService:
             "gradcam_layer_name": gradcam_res.layer_name,
             "gradcam_available": gradcam_res.available,
             "gradcam_error": gradcam_res.error,
+            "instance_segmentation": instance_seg,
             "explanation": explanation,
             "image_thumbnail": thumbnail_data_url,
             "suitability_model_version": self.suitability_meta.path.name,

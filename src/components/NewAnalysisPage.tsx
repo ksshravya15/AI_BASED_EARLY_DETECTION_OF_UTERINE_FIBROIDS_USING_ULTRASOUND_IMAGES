@@ -47,6 +47,7 @@ export function NewAnalysisPage({ health, onAnalysisComplete }: NewAnalysisPageP
   const [analyzing, setAnalyzing] = useState(false);
   const [stageIndex, setStageIndex] = useState(0);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [mmPerPixelInput, setMmPerPixelInput] = useState<string>('');
   const [unsuitableMessage, setUnsuitableMessage] = useState<string | null>(null);
   const [modelUnavailableDetail, setModelUnavailableDetail] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -129,7 +130,19 @@ export function NewAnalysisPage({ health, onAnalysisComplete }: NewAnalysisPageP
     setServerError(null);
 
     try {
-      const response: AnalyzeResponse = await fibrolensApi.analyzeImage(selectedFile);
+      const parsedCalibration = mmPerPixelInput.trim()
+        ? Number(mmPerPixelInput.trim())
+        : null;
+      const validCalibration =
+        parsedCalibration !== null &&
+        Number.isFinite(parsedCalibration) &&
+        parsedCalibration > 0
+          ? parsedCalibration
+          : null;
+      const response: AnalyzeResponse = await fibrolensApi.analyzeImage(
+        selectedFile,
+        validCalibration,
+      );
       if (!response.suitable) {
         setUnsuitableMessage(
           response.message || 'Please upload an appropriate uterine ultrasound image.',
@@ -343,6 +356,27 @@ export function NewAnalysisPage({ health, onAnalysisComplete }: NewAnalysisPageP
                 </div>
               </div>
             )}
+
+            {/* Optional Pixel-to-Physical Calibration */}
+            <div className="rounded-xl border border-ivory-200 bg-ivory-50 p-3.5 space-y-1.5">
+              <label
+                htmlFor="mm-per-pixel-input"
+                className="block text-xs font-medium text-charcoal-700"
+              >
+                Optional Calibration (mm / pixel)
+              </label>
+              <input
+                id="mm-per-pixel-input"
+                type="number"
+                min="0.0001"
+                step="0.01"
+                placeholder="Leave blank for uncalibrated (px only)"
+                value={mmPerPixelInput}
+                disabled={analyzing}
+                onChange={(e) => setMmPerPixelInput(e.target.value)}
+                className="w-full rounded-lg border border-ivory-300 bg-white px-3 py-1.5 font-mono text-xs text-charcoal-900 placeholder:text-charcoal-400 focus:border-burgundy-500 focus:outline-none"
+              />
+            </div>
 
             {/* Pipeline Progress Tracker */}
             {analyzing && (

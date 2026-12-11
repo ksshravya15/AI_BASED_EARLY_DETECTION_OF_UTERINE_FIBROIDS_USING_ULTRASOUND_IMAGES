@@ -5,6 +5,7 @@ import type {
   HealthStatus,
   HistoryListResponse,
   PerformanceData,
+  RobustnessResponse,
 } from '../types/fibrolens';
 
 const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
@@ -80,9 +81,12 @@ export const fibrolensApi = {
     return requestJson<DashboardStats>('/api/dashboard/stats');
   },
 
-  analyzeImage(file: File): Promise<AnalyzeResponse> {
+  analyzeImage(file: File, mmPerPixel?: number | null): Promise<AnalyzeResponse> {
     const formData = new FormData();
     formData.append('file', file);
+    if (typeof mmPerPixel === 'number' && Number.isFinite(mmPerPixel) && mmPerPixel > 0) {
+      formData.append('mm_per_pixel', String(mmPerPixel));
+    }
     return requestJson<AnalyzeResponse>('/api/analyze', {
       method: 'POST',
       body: formData,
@@ -105,6 +109,15 @@ export const fibrolensApi = {
 
   getModelPerformance(): Promise<PerformanceData> {
     return requestJson<PerformanceData>('/api/model/performance');
+  },
+
+  runRobustnessTest(file: File): Promise<RobustnessResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return requestJson<RobustnessResponse>('/api/analyze/robustness', {
+      method: 'POST',
+      body: formData,
+    });
   },
 };
 
